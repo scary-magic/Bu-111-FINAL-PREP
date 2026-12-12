@@ -272,6 +272,12 @@ textarea{width:100%;min-height:140px;font-family:inherit;font-size:16.5px;line-h
 .drawerhead b{font-family:var(--display);font-size:20px}
 .drawer .formula{font-size:15.5px;padding:9px 12px}
 @media print{.sheetbtn,.drawer{display:none!important}}
+
+.weak{display:grid;grid-template-columns:1fr 54px auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.weak span{display:block;font-size:13.5px;color:var(--mut)}.weak .t{height:7px;background:var(--paper2);border-radius:99px;overflow:hidden;margin-top:6px}.weak .t i{display:block;height:100%;border-radius:99px}
+.studysteps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 18px}@media(max-width:760px){.studysteps{grid-template-columns:1fr}}
+.studysteps .ic{font-size:18px;font-weight:800;color:var(--plum-ink)}
+.miss{padding:16px}.rlink .link{font-size:13.5px;padding:0 4px}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -1581,7 +1587,7 @@ function setThemeIcon() { const b = $("#themebtn"); if (b) b.textContent = docum
 function toggleTheme() { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("theme", t); setThemeIcon(); }
 
 // ---------- router (hash) ----------
-const TITLES = { tvm: "TVM Lab", "tvm/learn": "TVM Lab · Method", "tvm/drill": "TVM Lab · Speed drill", "tvm/practice": "TVM Lab · Practice", "tvm/calc": "TVM Lab · Calculator", quiz: "Scenario quiz", cards: "Flashcards", maps: "Concept maps", short: "Short answer", group: "Study together", sheet: "Formula sheet" };
+const TITLES = { tvm: "TVM Lab", "tvm/learn": "TVM Lab · Method", "tvm/drill": "TVM Lab · Speed drill", "tvm/practice": "TVM Lab · Practice", "tvm/calc": "TVM Lab · Calculator", quiz: "Scenario quiz", cards: "Flashcards", maps: "Concept maps", short: "Short answer", group: "Study together", sheet: "Formula sheet", study: "Study plan", mistakes: "My mistakes" };
 let ROUTE = "home";
 function nav(path) { if (("#/" + path) === location.hash) route(); else location.hash = "#/" + path; }
 function route() {
@@ -1591,12 +1597,13 @@ function route() {
   render(); window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => { if (/challenge=/.test(location.hash)) CH = null; route(); });
-function back() { const parent = ROUTE.includes("/") && !ROUTE.startsWith("maps/") ? ROUTE.split("/")[0] : ROUTE.startsWith("maps/") ? "maps" : "home"; nav(parent === ROUTE ? "home" : parent); }
+function back() { if (ROUTE.startsWith("study/") || ROUTE === "mistakes") return history.length > 1 ? history.back() : nav("home");
+  const parent = ROUTE.includes("/") && !ROUTE.startsWith("maps/") ? ROUTE.split("/")[0] : ROUTE.startsWith("maps/") ? "maps" : "home"; nav(parent === ROUTE ? "home" : parent); }
 
 function renderTop() {
   const home = ROUTE === "home";
   const base = ROUTE.split("/")[0];
-  const title = ROUTE.startsWith("maps/") ? "Concept maps" : TITLES[ROUTE] || TITLES[base] || "";
+  const title = ROUTE.startsWith("maps/") ? "Concept maps" : ROUTE.startsWith("study/") ? "Study plan" : TITLES[ROUTE] || TITLES[base] || "";
   $("#top").innerHTML = `<div class="top-in">
     ${home ? `<button class="homebtn" onclick="nav('home')" aria-label="Home"><span class="logo">$</span><span class="wordmark">BU 111 Final Prep</span></button>`
       : `<button class="iconbtn" onclick="back()" aria-label="Back">‹ Back</button><button class="homebtn" onclick="nav('home')" aria-label="Home"><span class="logo">$</span></button><div class="crumb">${esc(title)}</div>`}
@@ -1610,7 +1617,7 @@ function render() {
   let fn = rHome;
   if (r === "tvm") fn = rTvmHub; else if (r === "tvm/learn") fn = rLearn; else if (r === "tvm/drill") fn = rDrill; else if (r === "tvm/practice") fn = rPractice; else if (r === "tvm/calc") fn = rCalc;
   else if (r === "quiz") fn = rQuiz; else if (r === "cards") fn = rCards; else if (r === "maps") fn = rMapIndex; else if (r.startsWith("maps/")) fn = rMap;
-  else if (r === "short") fn = rShort; else if (r === "group") fn = rGroup; else if (r === "sheet") fn = rSheet;
+  else if (r.startsWith("study/")) fn = rStudy; else if (r === "mistakes") fn = rMistakes; else if (r === "short") fn = rShort; else if (r === "group") fn = rGroup; else if (r === "sheet") fn = rSheet;
   m.innerHTML = `<div class="view"></div>`;
   fn(m.firstChild);
 }
@@ -1637,7 +1644,8 @@ function rHome(el) {
      <button class="key wide" onclick="nav('group')"><div class="ic">👥</div><div><b>Study together</b><span>Same questions for everyone</span></div></button>
      <button class="key wide" onclick="nav('sheet')"><div class="ic">📄</div><div><b>Formula sheet</b><span>What's given vs. what to memorize</span></div></button>
    </div>
-   ${tot[1] ? `<div class="panel" style="margin-top:22px"><div class="spread"><h3 style="margin:0">Your progress</h3><button class="link" onclick="if(confirm('Reset all progress on this device?')){STATS={};MISSED=new Set();KNOWN=new Set();store.set('stats',{});store.set('missed',[]);store.set('known',[]);render()}">Reset</button></div>
+   ${weakPanel()}
+   ${tot[1] ? `<div class="panel"><div class="spread"><h3 style="margin:0">Your progress</h3><button class="link" onclick="if(confirm('Reset all progress on this device?')){STATS={};MISSED=new Set();KNOWN=new Set();store.set('stats',{});store.set('missed',[]);store.set('known',[]);render()}">Reset</button></div>
      <div class="statrow"><div class="stat"><b class="num">${tot[1]}</b><span>answered</span></div><div class="stat"><b class="num">${Math.round((100 * tot[0]) / tot[1])}%</b><span>correct</span></div><div class="stat"><b class="num">${MISSED.size}</b><span>quiz mistakes to fix</span></div></div>
      <div class="breakdown progressbars">${Object.keys(TOPICS).filter((k) => STATS[k]).map((k) => { const p = pctOf(STATS[k]); return `<div class="brow"><span>${TOPICS[k].name}</span><div class="t"><i style="width:${p}%;background:${accColor(p)}"></i></div><b class="num">${p}%</b></div>`; }).join("")}</div></div>`
     : `<p class="hint" style="margin-top:22px">Your progress is saved on this device as you go. Nobody else sees it.</p>`}
@@ -1985,6 +1993,7 @@ function rQuiz(el) {
     <button class="choice ${QPICK ? "on" : ""}" onclick="QPICK=!QPICK;render();setTimeout(()=>$('#topicpick')&&$('#topicpick').scrollIntoView({behavior:'smooth'}),30)"><div class="ic">🎯</div><b>One topic</b><span>Choose a topic and go straight in</span></button>
     <button class="choice" ${MISSED.size ? "" : "disabled"} onclick="startQuiz({topics:Object.keys(TOPICS),missed:true});render()"><div class="ic">🔁</div><b>Fix my mistakes</b><span>${MISSED.size ? `${MISSED.size} question${MISSED.size > 1 ? "s" : ""} you got wrong` : "Nothing to fix yet"}</span></button>
    </div>
+   ${MISSED.size ? `<p style="margin:-6px 0 14px"><button class="link" onclick="nav('mistakes')">See all ${MISSED.size} mistakes with answers</button></p>` : ""}
    <div class="row"><span class="muted">Questions per quiz</span><div class="seg">${[10, 15, 25].map((n) => `<button class="${QN === n ? "on" : ""}" onclick="QN=${n};store.set('qn',${n});render()">${n}</button>`).join("")}</div></div>
    ${QPICK ? `<div id="topicpick"><h3>On the final</h3><div class="tiles">${topics.filter((k) => WEIGHT[k] === "heavy").map(topicTile).join("")}</div><h3>Applied only and background</h3><div class="tiles">${topics.filter((k) => WEIGHT[k] !== "heavy").map(topicTile).join("")}</div></div>` : ""}</div>`;
 }
@@ -1994,7 +2003,7 @@ function quizBody(el, extra) {
     const by = {}; QS.log.forEach(([t, ok]) => { by[t] = by[t] || [0, 0]; by[t][1]++; if (ok) by[t][0]++; });
     const wrongs = QS.log.filter((l) => !l[1]).length;
     el.innerHTML = `<div class="panel result"><div class="big num">${QS.right}/${QS.ids.length}</div><p class="muted" style="margin-top:8px">${p >= 80 ? "Strong round." : p >= 60 ? "Solid. Fix the misses and go again." : "Review the topics in red, then retry."}</p>
-     <div class="breakdown">${Object.keys(by).map((t) => { const q = Math.round((100 * by[t][0]) / by[t][1]); return `<div class="brow"><span>${TOPICS[t].name}</span><div class="t"><i style="width:${q}%;background:${accColor(q)}"></i></div><b class="num">${by[t][0]}/${by[t][1]}</b></div>`; }).join("")}</div>
+     <div class="breakdown">${Object.keys(by).map((t) => { const q = Math.round((100 * by[t][0]) / by[t][1]); return `<div class="brow rlink"><span>${TOPICS[t].name}${by[t][0] < by[t][1] ? ` <button class="link" onclick="nav('study/${t}')">Study</button>` : ""}</span><div class="t"><i style="width:${q}%;background:${accColor(q)}"></i></div><b class="num">${by[t][0]}/${by[t][1]}</b></div>`; }).join("")}</div>
      ${extra ? extra(QS) : ""}
      <div class="row" style="justify-content:center">${wrongs ? `<button class="btn gold" onclick="startQuiz({topics:Object.keys(TOPICS),missed:true});render()">Retry my mistakes</button>` : ""}<button class="btn" onclick="QS=null;render()">New quiz</button></div></div>`;
     return;
@@ -2004,7 +2013,7 @@ function quizBody(el, extra) {
    <div class="qtopic"><span class="pill ${WEIGHT[t]}">${TOPICS[t].name}</span></div>
    <div class="qtext">${q}</div>
    ${ord.map((oi, k) => { let cls = ""; if (answered) cls = oi === ans ? "right" : oi === QS.picked ? "wrong" : "dim"; return `<button class="opt ${cls}" ${answered ? "disabled" : ""} onclick="qPick(${oi})"><span class="k">${"ABCD"[k]}</span><span>${opts[oi]}</span></button>`; }).join("")}
-   ${answered ? `<div class="verdict ${QS.picked === ans ? "ok" : "no"}"><b>${QS.picked === ans ? "Correct" : "Not quite"}</b>${ex}</div><div class="actionbar stick"><button class="btn" id="qnext" onclick="qNext()">${QS.i + 1 < QS.ids.length ? "Next question" : "See results"}</button></div>`
+   ${answered ? `<div class="verdict ${QS.picked === ans ? "ok" : "no"}"><b>${QS.picked === ans ? "Correct" : "Not quite"}</b>${ex}${QS.picked === ans ? "" : `<div style="margin-top:8px"><button class="link" onclick="nav('${reviewLink(t)}')">Review ${TOPICS[t].name}</button> <span class="hint">(your quiz stays where it is)</span></div>`}</div><div class="actionbar stick"><button class="btn" id="qnext" onclick="qNext()">${QS.i + 1 < QS.ids.length ? "Next question" : "See results"}</button></div>`
       : `<p class="keyhint">Tip: press <span class="kbd">A</span>–<span class="kbd">D</span> to answer and <span class="kbd">Enter</span> for the next question.</p>`}`;
 }
 function qPick(oi) {
@@ -2122,6 +2131,47 @@ function rSheet(el) {
   <div class="row"><button class="btn quiet" onclick="window.print()">Print this page</button></div></div>`;
 }
 
+
+
+// ================= WEAK SPOTS / STUDY LOOP =================
+const MAP_FOR = { capital: "fin", econ: "fin" };
+function mapFor(t) { const id = MAP_FOR[t] || (MAPS.find((m) => m.topic === t) || {}).id; return id || null; }
+function reviewLink(t) { return t === "tvm" ? "tvm/learn" : mapFor(t) ? "maps/" + mapFor(t) : "study/" + t; }
+function weakList() { return Object.keys(TOPICS).filter((k) => STATS[k] && STATS[k][1] >= 3).map((k) => [k, pctOf(STATS[k])]).sort((x, y) => x[1] - y[1]); }
+function weakPanel() {
+  const w = weakList();
+  if (!w.length) return `<div class="panel" style="margin-top:22px"><h3 style="margin-top:0">Weak spots</h3><p class="muted" style="margin:0">Answer at least 3 questions in a topic and it shows up here, worst first, with a study plan.</p></div>`;
+  return `<div class="panel" style="margin-top:22px"><div class="spread"><h3 style="margin:0">Weak spots</h3>${MISSED.size ? `<button class="link" onclick="nav('mistakes')">See my ${MISSED.size} mistakes</button>` : ""}</div>
+   <p class="hint" style="margin:6px 0 10px">Worst first. Each plan takes you back to the content before re-testing.</p>
+   ${w.map(([k, p]) => `<div class="weak"><div><b>${TOPICS[k].name}</b><span class="num">${STATS[k][0]}/${STATS[k][1]} right</span><div class="t"><i style="width:${p}%;background:${accColor(p)}"></i></div></div><b class="num" style="color:${accColor(p)}">${p}%</b>${p < 80 ? `<button class="btn sm ${p < 60 ? "gold" : "quiet"}" onclick="nav('study/${k}')">Study this</button>` : `<span class="hint">Solid</span>`}</div>`).join("")}</div>`;
+}
+function startTopicRetest(t) {
+  if (t === "tvm") { PFIX = null; PDIFF = 0; PRAC = null; return nav("tvm/practice"); }
+  const all = QUIZ.map((q, i) => i).filter((i) => QUIZ[i][0] === t), miss = all.filter((i) => MISSED.has(i)), rest = shuffle(all.filter((i) => !MISSED.has(i)));
+  const ids = [...shuffle(miss), ...rest].slice(0, Math.max(8, Math.min(10, all.length)));
+  QS = { ids, i: 0, right: 0, done: false, picked: null, log: [], order: ids.map((id) => shuffle(QUIZ[id][2].map((_, j) => j))), missedMode: false };
+  nav("quiz");
+}
+function rStudy(el) {
+  const t = ROUTE.split("/")[1]; if (!TOPICS[t]) return nav("home");
+  const p = pctOf(STATS[t]), cards = CARDS.filter((c) => c[0] === t).length, misses = [...MISSED].filter((i) => QUIZ[i][0] === t);
+  const isT = t === "tvm";
+  el.innerHTML = `<div class="narrow"><h2>${TOPICS[t].name}</h2><p class="lead">${p !== null ? `You're at ${p}% (${STATS[t][0]}/${STATS[t][1]}). ` : ""}Do these in order: content first, then cards, then re-test.</p>
+   <div class="studysteps">
+    <button class="choice" onclick="nav('${reviewLink(t)}')"><div class="ic">1 · 📖</div><b>Review the content</b><span>${isT ? "The 6-step method and recipes" : mapFor(t) ? "The concept map for this topic" : "Key points for this topic"}</span></button>
+    <button class="choice" ${cards ? "" : "disabled"} onclick="DECKSEL='${t}';deckBuild();rCards.built=true;nav('cards')"><div class="ic">2 · 🃏</div><b>Flashcards</b><span>${cards} cards on this topic</span></button>
+    <button class="choice" onclick="startTopicRetest('${t}')"><div class="ic">3 · ✅</div><b>Re-test</b><span>${isT ? "Practice problems" : `Up to 10 questions${misses.length ? `, your ${misses.length} misses first` : ""}`}</span></button>
+   </div>
+   ${!mapFor(t) && !isT ? `<div class="panel"><h3 style="margin-top:0">Key points</h3>${CARDS.filter((c) => c[0] === t).map((c) => `<p><b>${c[1]}</b><br>${c[2]}</p>`).join("")}</div>` : ""}
+   ${misses.length ? `<h3>Questions you missed here</h3>${misses.map(missItem).join("")}` : ""}</div>`;
+}
+function missItem(i) { const [t, q, o, ans, ex] = QUIZ[i]; return `<div class="panel miss"><div class="qtext" style="font-size:18px;margin:0 0 8px">${q}</div><p style="margin:0 0 6px"><b style="color:var(--mint)">Answer:</b> ${o[ans]}</p><p class="hint" style="margin:0 0 8px">${ex}</p><button class="link" onclick="nav('${reviewLink(t)}')">Review ${TOPICS[t].name}</button></div>`; }
+function rMistakes(el) {
+  const by = {}; [...MISSED].forEach((i) => { const t = QUIZ[i][0]; (by[t] = by[t] || []).push(i); });
+  const ts = Object.keys(by).sort((x, y) => by[y].length - by[x].length);
+  el.innerHTML = `<div class="narrow"><h2>My mistakes</h2><p class="lead">Every quiz question you've got wrong and haven't fixed yet. Get one right later and it leaves this list.</p>
+   ${ts.length ? `<div class="row" style="margin-bottom:10px"><button class="btn gold" onclick="startQuiz({topics:Object.keys(TOPICS),missed:true});nav('quiz')">Re-test all ${MISSED.size}</button></div>` + ts.map((t) => `<div class="spread" style="margin-top:22px"><h3 style="margin:0">${TOPICS[t].name} (${by[t].length})</h3><button class="btn sm quiet" onclick="nav('study/${t}')">Study plan</button></div>${by[t].map(missItem).join("")}`).join("") : `<div class="panel result"><p>No mistakes saved. Take a quiz and any misses will show up here.</p><button class="btn" onclick="QS=null;nav('quiz')">Take a quiz</button></div>`}</div>`;
+}
 
 // ================= FORMULA DRAWER (floating) =================
 function sheetHTML() {
