@@ -264,6 +264,14 @@ textarea{width:100%;min-height:140px;font-family:inherit;font-size:16.5px;line-h
 @keyframes enter{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.top,.btn,.actionbar{display:none!important}body{background:#fff}}
+
+.sheetbtn{position:fixed;right:16px;bottom:16px;z-index:40;background:var(--gold);color:#2a1700;border:0;border-bottom:3px solid var(--gold-key);border-radius:99px;padding:11px 18px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:50;background:var(--card);border-left:1px solid var(--line2);box-shadow:-12px 0 30px -12px rgba(0,0,0,.35);padding:16px 18px 30px;overflow-y:auto;transform:translateX(105%);transition:transform .25s ease}
+.drawer.open{transform:none}
+.drawerhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;position:sticky;top:-16px;background:var(--card);padding:6px 0}
+.drawerhead b{font-family:var(--display);font-size:20px}
+.drawer .formula{font-size:15.5px;padding:9px 12px}
+@media print{.sheetbtn,.drawer{display:none!important}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -272,6 +280,8 @@ textarea{width:100%;min-height:140px;font-family:inherit;font-size:16.5px;line-h
 <header class="top" id="top"></header>
 <main id="main"></main>
 <div class="toast" id="toast"></div>
+<button class="sheetbtn" id="sheetbtn" aria-expanded="false" onclick="toggleSheet()">Formula sheet ›</button>
+<aside class="drawer" id="drawer" aria-label="Formula sheet"><div class="drawerhead"><b>Formula sheet</b><button class="btn sm quiet" onclick="toggleSheet(false)">Close ✕</button></div><div id="drawerbody"></div></aside>
 <script>const TOPICS = {
   diamond: { name: "Diamond-E & SWOT", wk: "W1", c: "#5b2a86" },
   ksf: { name: "KSFs & KPIs", wk: "W2", c: "#7b3fa0" },
@@ -2111,6 +2121,20 @@ function rSheet(el) {
   ${["Yield = what you made ÷ what you paid (your own money)", "Expected yield = risk-free return + risk premium", "Approx. YTM = [coupon rate × face + (face − price) ÷ years to maturity] ÷ price", "Capital gain = selling price − purchase price − commissions (2% on the buy + 2% on the sale), minus margin interest if any", "Margin: CMV = your cash ÷ margin % · loan = CMV − your cash · interest = loan × rate × months ÷ 12", "Equity % = (CMV − loan) ÷ CMV · max loan = (1 − margin %) × CMV · margin call = loan − max loan", "Bond: coupon = rate × $1,000 ÷ 2 · a quote is a % of $1,000 · discount at the market yield", "Mortgage balance = PV<sub>OA</sub> of the payments left · interest paid = total paid − principal repaid", "Lease: price − down = PV<sub>AD</sub>(payments) + PV<sub>SA</sub>(residual) · r = APR ÷ 12", "NPV = PV of future cash flows − initial investment (above 0: invest)", "n = years × payments per year · r matches the payment frequency"].map((f) => `<div class="formula">${f}</div>`).join("")}</div>
   <div class="row"><button class="btn quiet" onclick="window.print()">Print this page</button></div></div>`;
 }
+
+
+// ================= FORMULA DRAWER (floating) =================
+function sheetHTML() {
+  const given = [FX.fvsa, FX.pvsa, FX.fvoa, "FV<sub>AD</sub> = FV<sub>OA</sub> × (1 + r)", FX.pvoa, "PV<sub>AD</sub> = PV<sub>OA</sub> × (1 + r)", FX.perp, "Effective rate = (1 + r<sub>nom</sub>/m)<sup>m/p</sup> − 1"];
+  const mem = ["Yield = what you made ÷ what you paid", "Approx. YTM = [coupon × 1,000 + (1,000 − price) ÷ years] ÷ price", "Margin: CMV = cash ÷ margin % · loan = CMV − cash", "Equity % = (CMV − loan) ÷ CMV · margin call = loan − (1 − margin %) × CMV", "Commissions: 2% on the buy + 2% on the sale", "Bond coupon per period = rate × 1,000 ÷ 2", "n = years × payments per year · r matches payment frequency"];
+  return `<h3 style="margin-top:0">Given on the exam</h3>${given.map((f) => `<div class="formula">${f}</div>`).join("")}<h3>Memorize (not on the sheet)</h3>${mem.map((f) => `<div class="formula">${f}</div>`).join("")}`;
+}
+function toggleSheet(open) {
+  const d = $("#drawer"), want = open ?? !d.classList.contains("open");
+  if (want && !d.dataset.filled) { $("#drawerbody").innerHTML = sheetHTML(); d.dataset.filled = 1; }
+  d.classList.toggle("open", want); $("#sheetbtn").setAttribute("aria-expanded", want);
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleSheet(false); });
 
 // ================= BOOT =================
 document.addEventListener("DOMContentLoaded", () => {
